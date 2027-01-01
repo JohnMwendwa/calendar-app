@@ -5,9 +5,24 @@ import connectDB from "@/database/connection";
 
 export async function POST(req: NextRequest) {
   try {
-    const { title, start, allDay } = await req.json();
+    const body = await req.json().catch(() => null);
 
-    if (title.trim === "" || start.trim() === "") {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        {
+          error: "Invalid request body",
+        },
+        { status: 400 }
+      );
+    }
+
+    const { title, start, allDay } = body as {
+      title?: unknown;
+      start?: unknown;
+      allDay?: boolean;
+    };
+
+    if (typeof title !== "string" || title.trim() === "") {
       return NextResponse.json(
         {
           error: "Add title",
@@ -16,9 +31,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (
+      typeof start !== "string" ||
+      start.trim() === "" ||
+      Number.isNaN(Date.parse(start))
+    ) {
+      return NextResponse.json(
+        {
+          error: "Add valid date",
+        },
+        { status: 400 }
+      );
+    }
+
     await connectDB();
     const newEvent = new Event({
-      title,
+      title: title.trim(),
       allDay,
       start,
     });
